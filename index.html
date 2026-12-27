@@ -23,8 +23,9 @@
   <link rel="stylesheet" href="./styles/base.css" />
   <link rel="stylesheet" href="./styles/hud.css" />
   <link rel="stylesheet" href="./styles/panels.css" />
+  <link rel="stylesheet" href="./styles/visual-intelligence.css" />
 </head>
-<body data-display-mode="fullscreen" data-hud-zen="false">
+<body data-display-mode="fullscreen" data-hud-zen="false" data-vi-state="idle">
   <main id="spectra-shell" class="spectra-shell" aria-label="SPECTRA Augmented Reality Interface">
     <!-- Layer 0: Real-world rear camera optical passthrough -->
     <section id="camera-stage" class="camera-stage" aria-label="Camera Passthrough">
@@ -93,7 +94,56 @@
       </div>
     </section>
 
-    <!-- Layer 2: Floating Minimalist Industrial Control Dock -->
+    <!-- Layer 2A: Ergonomic One-Handed Voice Trigger & Typed Fallback -->
+    <div id="voice-action-cluster" class="voice-action-cluster" aria-label="Visual Intelligence Input">
+      <button
+        id="btn-text-fallback"
+        class="voice-type-btn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="text-query-bar"
+        title="Type a visual question"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <rect x="3" y="6" width="18" height="12" rx="2" />
+          <path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8" stroke-linecap="round" />
+        </svg>
+      </button>
+
+      <button
+        id="btn-voice-trigger"
+        class="voice-mic-btn"
+        type="button"
+        data-listening="false"
+        aria-pressed="false"
+        aria-label="Ask SPECTRA with voice"
+        title="Tap to speak — tap again to stop"
+      >
+        <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <rect x="9" y="3.5" width="6" height="10.5" rx="3" />
+          <path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3M9.5 21h5" stroke-linecap="round" />
+        </svg>
+        <span class="mic-wave" id="mic-btn-wave" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </span>
+      </button>
+    </div>
+
+    <form id="text-query-bar" class="text-query-bar" hidden>
+      <input
+        id="text-query-input"
+        class="text-query-input"
+        type="text"
+        inputmode="search"
+        autocomplete="off"
+        placeholder="Ask about what you're looking at…"
+        aria-label="Ask SPECTRA a question"
+      />
+      <button id="btn-text-submit" class="text-query-submit" type="submit">Ask</button>
+      <button id="btn-text-close" class="text-query-close" type="button" aria-label="Close text input">✕</button>
+    </form>
+
+    <!-- Layer 2B: Floating Minimalist Industrial Control Dock -->
     <nav id="control-dock" class="control-dock" aria-label="SPECTRA Controls">
       <button id="btn-mode-toggle" class="dock-btn" type="button" aria-pressed="false" title="Switch Full-Screen AR / Monocular Simulator">
         <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -301,6 +351,39 @@
         <div class="control-group">
           <span class="control-label">Active Driver Bindings</span>
           <div id="hal-status-list" class="hal-list"></div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Visual Intelligence Backend</span>
+          <div class="input-action-row">
+            <input
+              id="input-backend-url"
+              class="spectra-text-input"
+              type="url"
+              placeholder="Same origin (or https://your-api-host)"
+              aria-label="Visual Intelligence Backend URL"
+            />
+            <button id="btn-test-backend" class="spectra-btn spectra-btn--secondary" type="button">Test</button>
+          </div>
+          <p id="backend-status-readout" class="diagnostic-readout">API keys stay on the backend server.</p>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Voice &amp; Result Behaviour</span>
+          <div class="toggle-row">
+            <div>
+              <span class="toggle-title">Spoken Responses</span>
+              <span class="toggle-sub">Read the first two answer lines aloud</span>
+            </div>
+            <input id="toggle-spoken" class="spectra-switch" type="checkbox" />
+          </div>
+          <span class="control-label">Auto-Minimise Results</span>
+          <div class="preset-grid" id="automin-presets">
+            <button type="button" class="preset-chip" data-sec="0">Off</button>
+            <button type="button" class="preset-chip" data-sec="8">8s</button>
+            <button type="button" class="preset-chip" data-sec="15">15s</button>
+            <button type="button" class="preset-chip" data-sec="25">25s</button>
+          </div>
         </div>
 
         <div class="control-group">

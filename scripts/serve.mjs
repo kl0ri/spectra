@@ -14,10 +14,12 @@ import https from 'node:https';
 import os from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { handleSpectraApi, createProviderRegistry } from '../server/api-handler.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
 const CERTS_DIR = join(ROOT, 'certs');
+const SERVER_DIR = join(ROOT, 'server');
 const KEY_PATH = join(CERTS_DIR, 'spectra-key.pem');
 const CERT_PATH = join(CERTS_DIR, 'spectra-cert.pem');
 
@@ -79,13 +81,22 @@ function ensureCertificate(lanIps) {
   console.log(`[SPECTRA] Generated local TLS certificate in certs/ (${san})`);
 }
 
-function handleRequest(req, res) {
+async function handleRequest(req, res) {
+  if (await handleSpectraApi(req, res, process.env)) {
+    return;
+  }
+
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
   const safePath = urlPath === '/' ? '/index.html' : urlPath;
   const filePath = resolve(ROOT, `.${safePath}`);
 
-  // Prevent directory traversal outside project root or exposing private TLS keys
-  if (!filePath.startsWith(ROOT) || filePath.startsWith(CERTS_DIR) || !existsSync(filePath)) {
+  // Prevent directory traversal outside project root or exposing private TLS keys / backend code
+  if (
+    !filePath.startsWith(ROOT) ||
+    filePath.startsWith(CERTS_DIR) ||
+    filePath.startsWith(SERVER_DIR) ||
+    !existsSync(filePath)
+  ) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Not Found');
     return;

@@ -14,6 +14,7 @@ export class ControlsController {
 
     this._cacheElements();
     this._bindDock();
+    this._bindVoiceControls();
     this._bindSheets();
     this._bindDisplayControls();
     this._bindSystemControls();
@@ -29,6 +30,14 @@ export class ControlsController {
       viewport: document.getElementById('optical-viewport'),
       backdrop: document.getElementById('sheet-backdrop'),
       toast: document.getElementById('spectra-toast'),
+
+      // Voice trigger & typed fallback
+      btnVoiceTrigger: document.getElementById('btn-voice-trigger'),
+      micBtnWave: document.getElementById('mic-btn-wave'),
+      btnTextFallback: document.getElementById('btn-text-fallback'),
+      textQueryBar: document.getElementById('text-query-bar'),
+      textQueryInput: document.getElementById('text-query-input'),
+      btnTextClose: document.getElementById('btn-text-close'),
 
       // HUD telemetry
       modeBadge: document.getElementById('hud-mode-badge'),
@@ -82,6 +91,11 @@ export class ControlsController {
 
       // System sheet
       halStatusList: document.getElementById('hal-status-list'),
+      inputBackendUrl: document.getElementById('input-backend-url'),
+      btnTestBackend: document.getElementById('btn-test-backend'),
+      backendStatusReadout: document.getElementById('backend-status-readout'),
+      toggleSpoken: document.getElementById('toggle-spoken'),
+      autominPresets: document.getElementById('automin-presets'),
       segFps30: document.getElementById('seg-fps-30'),
       segFps60: document.getElementById('seg-fps-60'),
       btnRecenterImu: document.getElementById('btn-recenter-imu'),
@@ -91,6 +105,77 @@ export class ControlsController {
       btnSwitchLens: document.getElementById('btn-switch-lens'),
       btnResetAll: document.getElementById('btn-reset-all'),
     };
+  }
+
+  _bindVoiceControls() {
+    const voice = this._runtime.hal.voice;
+
+    this.$.btnVoiceTrigger?.addEventListener('click', () => {
+      this._closeTextQuery();
+      this._closeSheets();
+      if (!voice) return;
+      if (voice.isListening()) {
+        voice.stopListening({ cancel: false, reason: 'manual' });
+      } else {
+        voice.startListening();
+      }
+    });
+
+    this.$.btnTextFallback?.addEventListener('click', () => {
+      const opening = this.$.textQueryBar.hidden;
+      if (opening) {
+        this._closeSheets();
+        if (voice?.isListening()) voice.stopListening({ cancel: true, reason: 'text-switch' });
+        this.$.textQueryBar.hidden = false;
+        this.$.btnTextFallback.setAttribute('aria-expanded', 'true');
+        this.$.textQueryInput.focus();
+      } else {
+        this._closeTextQuery();
+      }
+    });
+
+    this.$.btnTextClose?.addEventListener('click', () => this._closeTextQuery());
+
+    this.$.textQueryBar?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = this.$.textQueryInput.value.trim();
+      if (!q) return;
+      this.$.textQueryInput.value = '';
+      this._closeTextQuery();
+      this._bus.emit('vi:submit-text', { question: q });
+    });
+
+    this._bus.on('voice:state', ({ listening }) => {
+      if (!this.$.btnVoiceTrigger) return;
+      this.$.btnVoiceTrigger.dataset.listening = String(listening);
+      this.$.btnVoiceTrigger.setAttribute('aria-pressed', String(listening));
+      this.$.btnVoiceTrigger.setAttribute(
+        'aria-label',
+        listening ? 'Stop listening' : 'Ask SPECTRA with voice'
+      );
+    });
+
+    this._bus.on('voice:level', ({ level, bars }) => {
+      if (!this.$.micBtnWave) return;
+      const spans = this.$.micBtnWave.children;
+      for (let i = 0; i < spans.length; i++) {
+        const v = Array.isArray(bars) && typeof bars[i] === 'number'
+          ? Math.max(0.22, Math.min(1, bars[i] * 1.45))
+          : Math.max(0.22, Math.min(1, level * (0.65 + (i % 2) * 0.35)));
+        spans[i].style.transform = `scaleY(${v.toFixed(2)})`;
+      }
+    });
+
+    this._bus.on('ui:toast', ({ message }) => {
+      if (message) this.toast(message);
+    });
+  }
+
+  _closeTextQuery() {
+    if (!this.$.textQueryBar) return;
+    this.$.textQueryBar.hidden = true;
+    this.$.btnTextFallback?.setAttribute('aria-expanded', 'false');
+    this.$.textQueryInput?.blur();
   }
 
   _bindDock() {
@@ -221,6 +306,47 @@ export class ControlsController {
   }
 
   _bindSystemControls() {
+    this.$.inputBackendUrl?.addEventListener('change', () => {
+      const cleaned = this.$.inputBackendUrl.value.trim().replace(/\/$/, '');
+      this._storage.updateSection('visualIntelligence', { backendUrl: cleaned });
+      this.toast('Backend URL Saved');
+    });
+
+    this.$.btnTestBackend?.addEventListener('click', async () => {
+      const cleaned = this.$.inputBackendUrl.value.trim().replace(/\/$/, '');
+      this._storage.updateSection('visualIntelligence', { backendUrl: cleaned });
+      this.$.backendStatusReadout.textContent = 'Checking backend health…';
+      const provider = this._runtime.hal.ai?.getProvider?.('vision');
+      const health = await provider?.checkHealth?.();
+      if (!health?.reachable) {
+        this.$.backendStatusReadout.textContent = `Offline: ${health?.reason || 'Unable to reach /api/health'}`;
+        this.toast('Backend Unreachable');
+      } else if (!health.configured) {
+        this.$.backendStatusReadout.textContent = 'Reachable, but no AI API key is set on the server.';
+        this.toast('Server Missing API Key');
+      } else {
+        this.$.backendStatusReadout.textContent = `Online · ${health.activeProvider?.name || 'Configured'}`;
+        this.toast('Visual AI Connected');
+      }
+      this._renderHalList();
+    });
+
+    this.$.toggleSpoken?.addEventListener('change', () => {
+      const enabled = this.$.toggleSpoken.checked;
+      this._storage.updateSection('visualIntelligence', { spokenResponses: enabled });
+      if (!enabled) this._runtime.hal.voice?.stopSpeaking?.();
+      this.toast(enabled ? 'Spoken Responses On' : 'Spoken Responses Off');
+    });
+
+    this.$.autominPresets?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sec]');
+      if (!btn) return;
+      const sec = Number(btn.dataset.sec);
+      this._storage.updateSection('visualIntelligence', { autoMinimiseSec: sec });
+      this._syncVisualIntelligenceUI();
+      this.toast(sec > 0 ? `Auto-Minimise: ${sec}s` : 'Auto-Minimise Off');
+    });
+
     const setFps = async (fps) => {
       this._storage.updateSection('camera', { targetFps: fps });
       this._syncCameraUI();
@@ -372,9 +498,25 @@ export class ControlsController {
     const state = this._storage.getState();
     this._syncDisplayUI(state.display, this._runtime.hal.display.getMetrics());
     this._syncCameraUI();
+    this._syncVisualIntelligenceUI();
     this._applyZen(state.ui.zenMode);
     this._renderModulesSheet();
     this._renderHalList();
+  }
+
+  _syncVisualIntelligenceUI() {
+    const vi = this._storage.getSection('visualIntelligence');
+    if (this.$.inputBackendUrl) {
+      this.$.inputBackendUrl.value = vi.backendUrl || '';
+    }
+    if (this.$.toggleSpoken) {
+      this.$.toggleSpoken.checked = Boolean(vi.spokenResponses);
+    }
+    if (this.$.autominPresets) {
+      this.$.autominPresets.querySelectorAll('[data-sec]').forEach((btn) => {
+        btn.classList.toggle('is-active', Number(btn.dataset.sec) === Number(vi.autoMinimiseSec));
+      });
+    }
   }
 
   _syncDisplayUI(cfg, metrics = null) {

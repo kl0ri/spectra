@@ -25,6 +25,12 @@ export const DEFAULT_SETTINGS = Object.freeze({
   modules: {
     'optical-horizon': true,
     'optical-reticle': true,
+    'visual-intelligence': true,
+  },
+  visualIntelligence: {
+    backendUrl: '',
+    spokenResponses: false,
+    autoMinimiseSec: 15,
   },
   ui: {
     zenMode: false,

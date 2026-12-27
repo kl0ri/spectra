@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spectra-os-v1';
+const CACHE_NAME = 'spectra-os-v2';
 
 const CORE_ASSETS = [
   './',
@@ -11,6 +11,7 @@ const CORE_ASSETS = [
   './styles/base.css',
   './styles/hud.css',
   './styles/panels.css',
+  './styles/visual-intelligence.css',
   './src/main.js',
   './src/core/event-bus.js',
   './src/core/storage.js',
@@ -20,10 +21,14 @@ const CORE_ASSETS = [
   './src/hal/web-display.js',
   './src/hal/web-sensors.js',
   './src/hal/web-audio.js',
+  './src/hal/web-voice.js',
   './src/hal/ai-registry.js',
+  './src/hal/remote-ai-provider.js',
+  './src/vision/target-analyzer.js',
   './src/modules/module-manager.js',
   './src/modules/horizon-module.js',
   './src/modules/reticle-module.js',
+  './src/modules/visual-intelligence-module.js',
   './src/modules/future-stubs.js',
   './src/ui/controls.js',
   './src/ui/permissions.js',
@@ -53,12 +58,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first for HTML/JS/CSS when online so updates apply immediately,
-// falling back seamlessly to cache for instant offline launch on iPhone.
+// Network-first for static assets; never cache /api/ Visual Intelligence requests.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
 
   event.respondWith(
     fetch(event.request)

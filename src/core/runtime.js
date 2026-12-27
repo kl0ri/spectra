@@ -48,6 +48,8 @@ export class SpectraRuntime {
       this._wasSensorsActiveBeforeHide = this.hal.sensors.status === 'active';
       if (this._wasCameraActiveBeforeHide) this.hal.camera.stop();
       if (this._wasSensorsActiveBeforeHide) this.hal.sensors.stop();
+      this.hal.voice?.stopListening?.({ cancel: true, reason: 'backgrounded' });
+      this.hal.voice?.stopSpeaking?.();
       this.bus.emit('runtime:suspended');
     } else {
       if (this._wasCameraActiveBeforeHide) this.hal.camera.start();
@@ -70,6 +72,7 @@ export class SpectraRuntime {
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this._onVisibilityChange);
     }
+    this.hal.voice?.destroy?.();
     this.hal.camera.stop();
     this.hal.sensors.stop();
     this.hal.audio.stop();

@@ -1,47 +1,42 @@
-# SPECTRA — Modular AR Operating Interface (v0.1)
+# SPECTRA — Modular AR Operating Interface (v0.2)
 
-A lightweight, zero-dependency, installable Progressive Web App optimised for iPhone Safari that simulates wearable AR glasses using your phone's rear camera, IMU motion sensors, microphone, and display.
+A lightweight, zero-dependency, installable Progressive Web App optimised for iPhone Safari that simulates wearable AR glasses using your phone's rear camera, IMU motion sensors, microphone, and display — now with **push-to-talk Visual Intelligence**.
 
 ## Architecture
 
-SPECTRA separates hardware drivers from UI and AR modules so physical wearable glasses can drop in later without rewriting the OS:
+SPECTRA separates hardware drivers, UI, and backend AI providers so physical wearable glasses or alternative AI backends drop in without rewriting the OS:
 
-- **`src/hal/interfaces.js`** — Hardware-independent contracts (`CameraInterface`, `DisplayInterface`, `SensorInterface`, `AudioInterface`, `AIInterface`).
-- **`src/hal/web-*.js`** — iPhone Safari drivers (`WebCameraDriver`, `WebDisplayDriver`, `WebSensorDriver`, `WebAudioDriver`, `AIRegistry`).
-- **`src/modules/`** — Pluggable optical modules (`OpticalHorizonModule`, `OpticalReticleModule`) plus honest extension slots (`ai-vision`, `voice-commands`, `spatial-tracking`, `navigation`, `memory-context`, `custom-apps`). No fake AI is included.
-- **`src/core/`** — `EventBus`, persistent `StorageService` (`localStorage`), and battery-aware `SpectraRuntime` (auto-pauses camera and IMU when backgrounded).
+- **`src/hal/`** — Hardware-independent drivers (`WebCameraDriver`, `WebDisplayDriver`, `WebSensorDriver`, `WebAudioDriver`, `WebVoiceController`, `AIRegistry`, `RemoteVisualAIProvider`).
+- **`src/vision/target-analyzer.js`** — Real zero-dependency Sobel edge-contrast & Laplacian sharpness analyzer around the center camera target (never fabricates object bounds).
+- **`src/modules/`** — Pluggable optical modules (`OpticalHorizonModule`, `OpticalReticleModule`, `VisualIntelligenceModule`).
+- **`server/`** — Zero-dependency Node.js Visual Intelligence backend (`GeminiProvider` with live Google Search grounding + `OpenAICompatibleProvider`) keeping API keys strictly server-side and streaming SSE stages & answers.
 
-## Simplest Ways to Access from Your iPhone (HTTPS Required)
+## Privacy Guarantees
 
-iPhone Safari requires **HTTPS** for rear camera, microphone, motion sensors, and Home Screen PWA installation.
+- Microphone and speech recognition remain **completely inactive** until you explicitly tap the mic button.
+- Press once to listen, press again to stop, or pause speaking to auto-stop.
+- Every audio track and recognition session is terminated immediately on stop, cancel, error, or app backgrounding.
+- Camera frames are captured and sent **only** when you submit a question.
 
-### Option 1: Local Wi-Fi HTTPS (Zero Accounts, Instant)
+## Running with Live Visual Intelligence (Secure Backend)
 
-On a computer connected to the same Wi-Fi as your iPhone:
+### Option 1: All-in-One Local HTTPS Server (iPhone on Same Wi-Fi)
 
 ```bash
-node scripts/serve.mjs
+GEMINI_API_KEY="your-key" node scripts/serve.mjs
 ```
+*(Or use `OPENAI_API_KEY="your-key"` and optional `TAVILY_API_KEY="your-key"` for live shopping search.)*
 
-1. The script automatically generates a local TLS certificate in `certs/` using `openssl` and prints your local iPhone URL (for example `https://192.168.1.42:8443`).
-2. Open that URL in **iPhone Safari**.
-3. On the self-signed certificate warning, tap **Show Details → visit this website**.
-4. Tap **Share → Add to Home Screen** to install SPECTRA as a full-screen standalone app.
-5. Allow **Camera** access when prompted, and tap **IMU** in the bottom dock to enable orientation/compass sensors.
+Open the printed `https://<your-lan-ip>:8443` URL in iPhone Safari, accept the self-signed certificate (**Show Details → visit this website**), and tap **Share → Add to Home Screen**.
 
-### Option 2: Free Trusted HTTPS Hosting (Zero Certificate Warnings)
+### Option 2: GitHub Pages PWA + Hosted Backend API
 
-Because SPECTRA is 100% static HTML/CSS/JS with zero build step, you can push this folder to a GitHub repository and enable **GitHub Pages** (Settings → Pages → Deploy from branch). GitHub Pages gives you an automatic trusted `https://<user>.github.io/<repo>/` URL that opens cleanly on iPhone Safari with no certificate prompt and supports instant Home Screen installation.
+1. Deploy `server/api-server.mjs` to any Node 22 host (Google Cloud Run, Render, Fly.io, Railway) with `GEMINI_API_KEY` set as a server secret.
+2. Open the installed GitHub Pages PWA (`https://<user>.github.io/spectra/`) on your iPhone.
+3. Open **System → Visual Intelligence Backend**, enter your HTTPS backend URL, and tap **Test**.
 
-## Development & Tests
+## Tests
 
 ```bash
-# Run unit tests (zero dependencies, built-in Node test runner)
 node --test tests/spectra.test.mjs
-
-# Regenerate PWA PNG icons (180, 192, 512)
-node scripts/generate-icons.mjs
-
-# Run local HTTPS server (default port 8443)
-node scripts/serve.mjs
 ```

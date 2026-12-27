@@ -6,18 +6,6 @@
  */
 export const FUTURE_MODULE_SLOTS = Object.freeze([
   {
-    id: 'ai-vision',
-    name: 'AI Vision Pipeline',
-    requires: ['CameraInterface.captureFrame()', 'AIInterface("vision")'],
-    summary: 'Visual scene understanding & optical HUD annotations once a local or companion vision provider is attached.',
-  },
-  {
-    id: 'voice-commands',
-    name: 'Voice Command Bus',
-    requires: ['AudioInterface', 'AIInterface("voice")'],
-    summary: 'Hands-free wake word and intent routing for wearable operation without touch input.',
-  },
-  {
     id: 'spatial-tracking',
     name: 'Spatial Anchors & Tracking',
     requires: ['CameraInterface', 'SensorInterface', 'AIInterface("spatial")'],
