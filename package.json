@@ -1,0 +1,15 @@
+{
+  "name": "spectra-ar",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "SPECTRA — Modular AI-powered augmented reality operating interface PWA",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server/api-server.mjs",
+    "dev:https": "node scripts/serve.mjs",
+    "test": "node --test tests/spectra.test.mjs"
+  }
+}
