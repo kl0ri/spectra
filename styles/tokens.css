@@ -1,0 +1,45 @@
+/* SPECTRA OS Design Tokens — Optical Industrial System */
+
+:root {
+  /* Core OLED & Surface Palette */
+  --bg-void: #000000;
+  --surface-obsidian: rgba(11, 13, 16, 0.82);
+  --surface-elevated: rgba(20, 23, 28, 0.88);
+  --surface-chip: rgba(255, 255, 255, 0.06);
+  --surface-chip-active: rgba(242, 244, 247, 0.16);
+
+  /* Optical Ink Hierarchy */
+  --ink-primary: #f2f4f7;
+  --ink-secondary: rgba(242, 244, 247, 0.62);
+  --ink-muted: rgba(242, 244, 247, 0.38);
+
+  /* Precision Instrument Accents (zero neon / zero purple) */
+  --accent-amber: #e5a93b;
+  --accent-signal: #52d18a;
+  --accent-alert: #e06c62;
+
+  /* Hairlines & Optical Shadows */
+  --hairline: rgba(242, 244, 247, 0.13);
+  --hairline-strong: rgba(242, 244, 247, 0.28);
+  --hud-shadow: 0 1px 3px rgba(0, 0, 0, 0.78), 0 0 10px rgba(0, 0, 0, 0.35);
+
+  /* Native Apple / Industrial Typography (zero external downloads) */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Motion */
+  --ease-precision: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 160ms;
+  --t-med: 280ms;
+
+  /* Geometry & iPhone Safe Areas */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+}

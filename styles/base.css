@@ -1,0 +1,166 @@
+/* Base Reset & iPhone Safari Full-Screen Ergonomics */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-void);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+
+button,
+input {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.spectra-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-void);
+}
+
+/* Layer 0: Camera Stage */
+.camera-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(circle at 50% 42%, #11151b 0%, #050608 58%, #000000 100%);
+  overflow: hidden;
+}
+
+.camera-feed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--bg-void);
+  transform: translateZ(0);
+}
+
+.camera-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 24px 24px calc(108px + var(--safe-bottom));
+  text-align: center;
+  z-index: 2;
+  background: radial-gradient(circle at 50% 44%, rgba(22, 27, 34, 0.5) 0%, rgba(4, 5, 7, 0.94) 70%);
+}
+
+.fallback-aperture {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--hairline-strong);
+  position: relative;
+  margin-bottom: 2px;
+}
+
+.fallback-aperture::after {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border-radius: 50%;
+  background: var(--accent-amber);
+  opacity: 0.85;
+}
+
+.fallback-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--ink-primary);
+}
+
+.fallback-detail {
+  margin: 0 0 8px;
+  max-width: 280px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+/* Shared Precision Buttons */
+.spectra-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline-strong);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  transition: background-color var(--t-fast) var(--ease-precision),
+              border-color var(--t-fast) var(--ease-precision),
+              transform var(--t-fast) var(--ease-precision);
+}
+
+.spectra-btn:active {
+  transform: scale(0.97);
+}
+
+.spectra-btn--primary {
+  background: var(--ink-primary);
+  color: #090b0d;
+  border-color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.spectra-btn--secondary {
+  background: var(--surface-chip);
+  color: var(--ink-primary);
+}
+
+.spectra-btn--secondary:hover {
+  background: var(--surface-chip-active);
+}
+
+.spectra-btn--ghost {
+  background: transparent;
+  border-color: var(--hairline);
+  color: var(--ink-secondary);
+}
+
+.spectra-btn--ghost:hover {
+  color: var(--ink-primary);
+  border-color: var(--hairline-strong);
+}

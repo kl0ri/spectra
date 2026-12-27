@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="SPECTRA — Modular AI-ready augmented reality operating interface and monocular display simulator for wearable AR glasses." />
+  <meta name="theme-color" content="#000000" />
+
+  <!-- iPhone Safari Home Screen Web App configuration -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SPECTRA" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <title>SPECTRA — AR Operating Interface</title>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/hud.css" />
+  <link rel="stylesheet" href="./styles/panels.css" />
+</head>
+<body data-display-mode="fullscreen" data-hud-zen="false">
+  <main id="spectra-shell" class="spectra-shell" aria-label="SPECTRA Augmented Reality Interface">
+    <!-- Layer 0: Real-world rear camera optical passthrough -->
+    <section id="camera-stage" class="camera-stage" aria-label="Camera Passthrough">
+      <video
+        id="camera-feed"
+        class="camera-feed"
+        autoplay
+        playsinline
+        muted
+        disablepictureinpicture
+      ></video>
+      <div id="camera-fallback" class="camera-fallback" hidden>
+        <div class="fallback-aperture" aria-hidden="true"></div>
+        <p id="camera-fallback-title" class="fallback-title">OPTICAL FEED STANDBY</p>
+        <p id="camera-fallback-detail" class="fallback-detail">Enable rear camera to begin live AR passthrough.</p>
+        <button id="btn-enable-camera" class="spectra-btn spectra-btn--primary" type="button">
+          Activate Rear Camera
+        </button>
+      </div>
+    </section>
+
+    <!-- Layer 1: Hardware-independent Optical Display Surface (Full-Screen AR or Monocular Combiner) -->
+    <section id="optical-stage" class="optical-stage" aria-label="AR Optical Projection">
+      <div id="optical-viewport" class="optical-viewport" data-dragging="false">
+        <!-- Optical frame chrome (visible in Monocular Simulator mode when frame guide is active) -->
+        <div class="optical-frame-chrome" aria-hidden="true">
+          <span class="corner tl"></span>
+          <span class="corner tr"></span>
+          <span class="corner bl"></span>
+          <span class="corner br"></span>
+          <div class="optical-spec-tag" id="optical-spec-tag">
+            <span id="spec-resolution">1280×720</span>
+            <span class="spec-sep">·</span>
+            <span id="spec-fov">35° FOV</span>
+            <span class="spec-sep">·</span>
+            <span id="spec-ppd">42 PPD</span>
+          </div>
+          <div class="optical-drag-pill" id="optical-drag-pill">DRAG TO POSITION</div>
+        </div>
+
+        <!-- Virtual Display Canvas (scales cleanly to active optical surface) -->
+        <div id="hud-surface" class="hud-surface">
+          <!-- Top optical telemetry bar -->
+          <header id="hud-topbar" class="hud-topbar">
+            <div class="hud-brand">
+              <span class="status-dot" id="hud-camera-dot" data-state="idle" aria-hidden="true"></span>
+              <h1 class="brand-wordmark">SPECTRA</h1>
+              <span class="hud-mode-badge" id="hud-mode-badge">FULL AR</span>
+            </div>
+            <div class="hud-telemetry">
+              <span id="hud-heading" class="telemetry-item" aria-label="Compass heading">---°</span>
+              <span class="telemetry-sep" aria-hidden="true">/</span>
+              <span id="hud-clock" class="telemetry-item" aria-label="Local time">--:--</span>
+            </div>
+          </header>
+
+          <!-- Dynamic Module Mount Layer (Horizon, Reticle, and future AI/Spatial/Nav modules) -->
+          <div id="module-layer" class="module-layer" aria-live="off"></div>
+
+          <!-- Compact Optical Status Strip inside HUD -->
+          <footer id="hud-footer" class="hud-footer">
+            <span id="hud-sensor-readout" class="hud-micro">IMU STANDBY</span>
+            <span id="hud-fps-readout" class="hud-micro">OPTICS READY</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- Layer 2: Floating Minimalist Industrial Control Dock -->
+    <nav id="control-dock" class="control-dock" aria-label="SPECTRA Controls">
+      <button id="btn-mode-toggle" class="dock-btn" type="button" aria-pressed="false" title="Switch Full-Screen AR / Monocular Simulator">
+        <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <rect x="11" y="8" width="7" height="5" rx="1" />
+        </svg>
+        <span class="dock-label" id="btn-mode-label">Mono</span>
+      </button>
+
+      <button id="btn-sensors" class="dock-btn" type="button" aria-pressed="false" title="Enable or Recenter Motion Sensors">
+        <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="12" cy="12" r="7.5" />
+          <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+        </svg>
+        <span class="dock-label" id="btn-sensors-label">IMU</span>
+      </button>
+
+      <button id="btn-display-sheet" class="dock-btn" type="button" aria-expanded="false" aria-controls="sheet-display" title="Optical Display Simulator Settings">
+        <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+          <circle cx="9" cy="7" r="2" fill="var(--bg-void)" />
+          <circle cx="15" cy="12" r="2" fill="var(--bg-void)" />
+          <circle cx="11" cy="17" r="2" fill="var(--bg-void)" />
+        </svg>
+        <span class="dock-label">Optics</span>
+      </button>
+
+      <button id="btn-modules-sheet" class="dock-btn" type="button" aria-expanded="false" aria-controls="sheet-modules" title="Modules & Architecture">
+        <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <rect x="4" y="4" width="6.5" height="6.5" rx="1.2" />
+          <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2" />
+          <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2" />
+          <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2" />
+        </svg>
+        <span class="dock-label">Modules</span>
+      </button>
+
+      <button id="btn-system-sheet" class="dock-btn" type="button" aria-expanded="false" aria-controls="sheet-system" title="Hardware Interfaces & Power">
+        <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.5 1.5M16.5 16.5L18 18M18 6l-1.5 1.5M7.5 16.5L6 18" />
+        </svg>
+        <span class="dock-label">System</span>
+      </button>
+
+      <button id="btn-zen" class="dock-btn dock-btn--compact" type="button" aria-pressed="false" title="Toggle Clean HUD (Hide Controls)">
+        <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4" />
+        </svg>
+      </button>
+    </nav>
+
+    <!-- Subtle restore button when in Clean HUD / Zen mode -->
+    <button id="btn-zen-exit" class="zen-exit" type="button" aria-label="Show Controls" hidden>
+      <span class="zen-exit-bar"></span>
+    </button>
+
+    <!-- Layer 3: Slide-up Precision Control Sheets -->
+    <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
+
+    <!-- Sheet A: Optical Display & Monocular Simulator -->
+    <aside id="sheet-display" class="control-sheet" aria-label="Optical Display Controls" hidden>
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-eyebrow">DISPLAY HAL · OPTICS</p>
+          <h2 class="sheet-title">Optical Projection</h2>
+        </div>
+        <button class="sheet-close" type="button" data-close-sheet aria-label="Close Optics Sheet">✕</button>
+      </div>
+
+      <div class="sheet-body">
+        <div class="control-group">
+          <span class="control-label">Projection Mode</span>
+          <div class="segmented" role="radiogroup" aria-label="Display Mode">
+            <button id="seg-mode-fullscreen" class="segmented-btn" type="button" data-mode="fullscreen">Full-Screen AR</button>
+            <button id="seg-mode-monocular" class="segmented-btn" type="button" data-mode="monocular">Monocular Sim</button>
+          </div>
+        </div>
+
+        <div id="monocular-controls" class="monocular-controls">
+          <div class="control-group">
+            <span class="control-label">Virtual Resolution</span>
+            <div class="preset-grid" id="resolution-presets">
+              <button type="button" class="preset-chip" data-res="640x400">640×400</button>
+              <button type="button" class="preset-chip" data-res="640x480">640×480</button>
+              <button type="button" class="preset-chip" data-res="800x480">800×480</button>
+              <button type="button" class="preset-chip" data-res="1280x720">1280×720</button>
+              <button type="button" class="preset-chip" data-res="1920x1080">1920×1080</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Eye Placement Preset</span>
+            <div class="preset-grid" id="placement-presets">
+              <button type="button" class="preset-chip" data-pos="0,0">Center</button>
+              <button type="button" class="preset-chip" data-pos="22,-22">Upper Right</button>
+              <button type="button" class="preset-chip" data-pos="-22,-22">Upper Left</button>
+              <button type="button" class="preset-chip" data-pos="0,-24">Brow Line</button>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="slider-area">Display Area (Width)</label>
+              <output id="out-area">68%</output>
+            </div>
+            <input id="slider-area" type="range" min="32" max="94" step="1" value="68" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="slider-fov">Simulated Field of View</label>
+              <output id="out-fov">35°</output>
+            </div>
+            <input id="slider-fov" type="range" min="18" max="60" step="1" value="35" />
+          </div>
+
+          <div class="slider-pair">
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="slider-pos-x">Position X</label>
+                <output id="out-pos-x">0%</output>
+              </div>
+              <input id="slider-pos-x" type="range" min="-42" max="42" step="1" value="0" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="slider-pos-y">Position Y</label>
+                <output id="out-pos-y">0%</output>
+              </div>
+              <input id="slider-pos-y" type="range" min="-42" max="42" step="1" value="0" />
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <span class="toggle-title">Drag Viewport to Reposition</span>
+              <span class="toggle-sub">Touch and slide optical frame directly</span>
+            </div>
+            <input id="toggle-drag" class="spectra-switch" type="checkbox" />
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <span class="toggle-title">Optical Waveguide Frame</span>
+              <span class="toggle-sub">Show combiner corner bounds &amp; PPD readout</span>
+            </div>
+            <input id="toggle-frame" class="spectra-switch" type="checkbox" checked />
+          </div>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="slider-brightness">Combiner Brightness</label>
+            <output id="out-brightness">92%</output>
+          </div>
+          <input id="slider-brightness" type="range" min="25" max="100" step="1" value="92" />
+        </div>
+
+        <div class="sheet-actions">
+          <button id="btn-reset-optics" class="spectra-btn spectra-btn--ghost" type="button">Reset Optics</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Sheet B: Modular OS Architecture & Active Modules -->
+    <aside id="sheet-modules" class="control-sheet" aria-label="SPECTRA Modules" hidden>
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-eyebrow">OS KERNEL · MODULES</p>
+          <h2 class="sheet-title">Active &amp; Extension Slots</h2>
+        </div>
+        <button class="sheet-close" type="button" data-close-sheet aria-label="Close Modules Sheet">✕</button>
+      </div>
+
+      <div class="sheet-body">
+        <div class="control-group">
+          <span class="control-label">Core Optical Modules</span>
+          <div id="active-modules-list" class="module-list"></div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Architecture Extension Slots</span>
+          <p class="sheet-note">Hardware-independent interfaces ready for future providers. No simulated or fake AI is active.</p>
+          <div id="future-modules-list" class="module-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Sheet C: System, HAL Drivers, Permissions & Battery -->
+    <aside id="sheet-system" class="control-sheet" aria-label="Hardware and System Settings" hidden>
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-eyebrow">HARDWARE ABSTRACTION LAYER</p>
+          <h2 class="sheet-title">Drivers &amp; Power</h2>
+        </div>
+        <button class="sheet-close" type="button" data-close-sheet aria-label="Close System Sheet">✕</button>
+      </div>
+
+      <div class="sheet-body">
+        <div class="control-group">
+          <span class="control-label">Active Driver Bindings</span>
+          <div id="hal-status-list" class="hal-list"></div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Camera &amp; Power Profile</span>
+          <div class="segmented" role="radiogroup" aria-label="Camera Framerate Profile">
+            <button id="seg-fps-30" class="segmented-btn" type="button" data-fps="30">30 FPS · Eco</button>
+            <button id="seg-fps-60" class="segmented-btn" type="button" data-fps="60">60 FPS · Fluid</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Device Sensors &amp; Calibration</span>
+          <div class="action-row">
+            <button id="btn-recenter-imu" class="spectra-btn spectra-btn--secondary" type="button">Zero Horizon</button>
+            <button id="btn-mic-check" class="spectra-btn spectra-btn--secondary" type="button">Request Mic</button>
+          </div>
+          <p id="imu-diagnostics" class="diagnostic-readout">Orientation: awaiting permission</p>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Camera Controls</span>
+          <div class="action-row">
+            <button id="btn-camera-toggle" class="spectra-btn spectra-btn--secondary" type="button">Pause Camera</button>
+            <button id="btn-switch-lens" class="spectra-btn spectra-btn--secondary" type="button">Switch Lens</button>
+          </div>
+        </div>
+
+        <div class="sheet-actions">
+          <button id="btn-reset-all" class="spectra-btn spectra-btn--ghost" type="button">Reset Stored Settings</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Non-intrusive Transient Toast -->
+    <div id="spectra-toast" class="spectra-toast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
